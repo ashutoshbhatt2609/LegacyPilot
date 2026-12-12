@@ -1,0 +1,17 @@
+{
+  "scopeName": "source.cobol.legacypilot",
+  "name": "COBOL",
+  "patterns": [
+    { "name": "comment.line.sequence.cobol", "match": "^.{0,6}(?=.)" , "comment": "Columns 1-6: sequence area" },
+    { "name": "comment.line.fixed.cobol", "match": "(?<=^.{6})[*/].*$" },
+    { "name": "comment.line.inline.cobol", "match": "\\*>.*$" },
+    { "name": "string.quoted.double.cobol", "match": "\"[^\"]*\"?" },
+    { "name": "string.quoted.single.cobol", "match": "'[^']*'?" },
+    { "name": "entity.name.section.cobol", "match": "(?i)\\b(IDENTIFICATION|ENVIRONMENT|DATA|PROCEDURE)\\s+DIVISION\\b|\\b[A-Z0-9-]+\\s+SECTION\\b" },
+    { "name": "storage.type.picture.cobol", "match": "(?i)\\b(PIC|PICTURE)(\\s+IS)?\\s+[^\\s.]+(\\.(?=\\S))?[^\\s.]*" },
+    { "name": "constant.numeric.level.cobol", "match": "(?<=^.{7})\\s*(0[1-9]|[1-4][0-9]|66|77|88)\\b" },
+    { "name": "keyword.control.cobol", "match": "(?i)\\b(PERFORM|UNTIL|VARYING|IF|ELSE|END-IF|EVALUATE|WHEN|OTHER|END-EVALUATE|GO\\s+TO|GOBACK|STOP\\s+RUN|EXIT|CALL|USING|RETURNING|END-PERFORM|END-CALL|THRU|THROUGH|NOT|AND|OR|CONTINUE)\\b" },
+    { "name": "keyword.other.cobol", "match": "(?i)\\b(MOVE|TO|FROM|ADD|SUBTRACT|MULTIPLY|DIVIDE|COMPUTE|GIVING|ROUNDED|BY|INTO|SET|TRUE|FALSE|INITIALIZE|DISPLAY|ACCEPT|OPEN|CLOSE|READ|WRITE|REWRITE|DELETE|START|STRING|UNSTRING|INSPECT|COPY|REPLACING|VALUE|VALUES|OCCURS|TIMES|REDEFINES|COMP|COMP-3|BINARY|PACKED-DECIMAL|PROGRAM-ID|AUTHOR|WORKING-STORAGE|LINKAGE|FILE|FD|SELECT|ASSIGN|ZERO|ZEROS|ZEROES|SPACE|SPACES|HIGH-VALUES|LOW-VALUES|AT|END|ON|SIZE|ERROR|INVALID|KEY|IS|OF|IN)\\b" },
+    { "name": "constant.numeric.cobol", "match": "(?<![A-Za-z0-9-])[+-]?\\d+(\\.\\d+)?(?![A-Za-z0-9-])" }
+  ]
+}

@@ -1,0 +1,32 @@
+# docker compose up -d   then open http://localhost:8080
+# Configuration comes from .env (see .env.example). For a team deployment set
+# GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, ALLOWED_DOMAINS and an https PUBLIC_URL,
+# and put a TLS-terminating reverse proxy in front.
+services:
+  legacypilot:
+    build: .
+    image: legacypilot:1.0.0
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATA_DIR: /data
+      HOST: 0.0.0.0
+    ports:
+      # this machine only; publish on all interfaces only with Google sign-in configured
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - legacypilot-data:/data
+    read_only: true
+    tmpfs:
+      # scratch space for compiles and program runs. Docker mounts tmpfs noexec by
+      # default; exec is needed because compiled FORTRAN programs and test drivers run here.
+      - /tmp:exec,mode=1777,size=512m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  legacypilot-data:

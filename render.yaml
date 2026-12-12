@@ -1,0 +1,27 @@
+# Public demo on Render (render.com → New → Blueprint → pick this repository).
+# One shared workspace with no sign-in, for evaluators: anyone with the link can
+# use it, so native execution stays off and the AI key is your own Gemini key.
+# For a team server, use Google sign-in instead (see README → Deploying).
+services:
+  - type: web
+    name: legacypilot
+    runtime: docker
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: AUTH_MODE
+        value: local
+      - key: ALLOW_NATIVE_EXEC
+        value: "false"
+      - key: TRUST_PROXY
+        value: "true"
+      - key: RATE_AI_PER_MIN
+        value: "10"
+      # Set these two in the Render dashboard when it asks:
+      # PUBLIC_URL is the service URL, e.g. https://legacypilot-xxxx.onrender.com
+      - key: PUBLIC_URL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false

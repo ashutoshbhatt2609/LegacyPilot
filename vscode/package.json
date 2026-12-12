@@ -1,0 +1,57 @@
+{
+  "name": "legacypilot",
+  "displayName": "LegacyPilot",
+  "description": "AI coding assistant for COBOL and FORTRAN: explanations, impact analysis, AI edits reviewed as diffs with validation, and generated regression tests.",
+  "version": "1.0.0",
+  "publisher": "legacypilot",
+  "license": "SEE LICENSE IN ../README.md",
+  "engines": { "vscode": "^1.90.0" },
+  "categories": ["Programming Languages", "Linters", "Testing", "AI"],
+  "keywords": ["cobol", "fortran", "jcl", "mainframe", "legacy"],
+  "main": "./extension.js",
+  "activationEvents": ["workspaceContains:**/*.{cbl,cob,cpy,f,for,f77,f90,f95,f03,f08,jcl}"],
+  "contributes": {
+    "languages": [
+      { "id": "cobol", "aliases": ["COBOL", "cobol"], "extensions": [".cbl", ".cob", ".cobol", ".cpy", ".copy"], "configuration": "./languages/cobol.json" },
+      { "id": "fortran", "aliases": ["FORTRAN", "fortran"], "extensions": [".f", ".for", ".f77", ".ftn", ".f90", ".f95", ".f03", ".f08"], "configuration": "./languages/fortran.json" },
+      { "id": "jcl", "aliases": ["JCL", "jcl"], "extensions": [".jcl"] }
+    ],
+    "grammars": [
+      { "language": "cobol", "scopeName": "source.cobol.legacypilot", "path": "./languages/cobol.tmLanguage.json" },
+      { "language": "fortran", "scopeName": "source.fortran.legacypilot", "path": "./languages/fortran.tmLanguage.json" }
+    ],
+    "commands": [
+      { "command": "legacypilot.explain", "title": "Explain File or Selection", "category": "LegacyPilot", "icon": "$(book)" },
+      { "command": "legacypilot.impact", "title": "Show Impact of Changing This File", "category": "LegacyPilot" },
+      { "command": "legacypilot.ask", "title": "Ask About the Codebase", "category": "LegacyPilot" },
+      { "command": "legacypilot.edit", "title": "Edit with AI (Review as Diff)", "category": "LegacyPilot", "icon": "$(sparkle)" },
+      { "command": "legacypilot.verify", "title": "Verify My Change", "category": "LegacyPilot" },
+      { "command": "legacypilot.generateTests", "title": "Generate Regression Tests", "category": "LegacyPilot" },
+      { "command": "legacypilot.runTests", "title": "Run Regression Tests", "category": "LegacyPilot" },
+      { "command": "legacypilot.check", "title": "Check Project", "category": "LegacyPilot" }
+    ],
+    "menus": {
+      "editor/context": [
+        { "command": "legacypilot.explain", "when": "editorLangId =~ /^(cobol|fortran|jcl)$/", "group": "legacypilot@1" },
+        { "command": "legacypilot.edit", "when": "editorLangId =~ /^(cobol|fortran)$/", "group": "legacypilot@2" },
+        { "command": "legacypilot.verify", "when": "editorLangId =~ /^(cobol|fortran)$/", "group": "legacypilot@3" },
+        { "command": "legacypilot.impact", "when": "editorLangId =~ /^(cobol|fortran|jcl)$/", "group": "legacypilot@4" }
+      ],
+      "editor/title": [
+        { "command": "legacypilot.edit", "when": "editorLangId =~ /^(cobol|fortran)$/", "group": "navigation@90" }
+      ]
+    },
+    "keybindings": [
+      { "command": "legacypilot.explain", "key": "ctrl+alt+e", "mac": "cmd+alt+e", "when": "editorLangId =~ /^(cobol|fortran|jcl)$/" },
+      { "command": "legacypilot.edit", "key": "ctrl+alt+i", "mac": "cmd+alt+i", "when": "editorLangId =~ /^(cobol|fortran)$/" }
+    ],
+    "configuration": {
+      "title": "LegacyPilot",
+      "properties": {
+        "legacypilot.cliPath": { "type": "string", "default": "", "markdownDescription": "Path to `bin/legacypilot.js` in a LegacyPilot checkout. Empty: the checkout this extension was loaded from, else `legacypilot` on PATH." },
+        "legacypilot.nodePath": { "type": "string", "default": "node", "description": "Node.js 22.13 or later, used to run the CLI." },
+        "legacypilot.checkOnSave": { "type": "boolean", "default": true, "description": "Re-run the COBOL/FORTRAN analysis when a file is saved and show the results in Problems." }
+      }
+    }
+  }
+}

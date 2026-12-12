@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install gfortran
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gfortran
+      - run: npm ci
+      - name: Dependency audit
+        run: npm audit --omit=dev --audit-level=high
+      - run: npm test
+      - name: Static checks on the sample project
+        env:
+          LP_PLUGINS: examples/plugins/jcl/plugin.js
+        run: node bin/legacypilot.js check -C samples/bank-legacy --format github
+      - name: Regression suites on the sample project (COBOL, FORTRAN and the JCL plugin)
+        env:
+          LP_PLUGINS: examples/plugins/jcl/plugin.js
+        run: |
+          node bin/legacypilot.js test gen --all -C samples/bank-legacy
+          node bin/legacypilot.js test run -C samples/bank-legacy --junit reports/legacy.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: legacy-test-report
+          path: reports/legacy.xml
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the image
+        run: docker build -t legacypilot:ci .
+      - name: Smoke test
+        run: |
+          # the same hardening as docker-compose.yml
+          docker run -d --name lp -p 127.0.0.1:8080:8080 --read-only --tmpfs /tmp:exec,mode=1777,size=512m \
+            --cap-drop ALL --security-opt no-new-privileges legacypilot:ci
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8080/healthz && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8080/healthz
+          docker exec lp node bin/legacypilot.js info -C samples/bank-legacy
+          # COBOL on the built-in runtime; FORTRAN compiled with gfortran and run from /tmp
+          docker exec lp node bin/legacypilot.js run cobol/src/MTHEND.cbl -C samples/bank-legacy
+          docker exec lp node bin/legacypilot.js run fortran/loanrpt.f90 -C samples/bank-legacy

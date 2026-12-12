@@ -1,0 +1,13 @@
+node_modules
+data
+data-preview
+.env
+.env.*
+.git
+.github
+.claude
+test
+docs
+reports
+*.log
+vscode

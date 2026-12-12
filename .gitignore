@@ -1,0 +1,22 @@
+node_modules/
+data/
+data-preview/
+reports/
+*.log
+
+# secrets and local configuration
+.env
+.env.*
+!.env.example
+
+# per-machine test results written by `legacypilot test run` (suite definitions are meant to be committed)
+**/.legacypilot/last-run.json
+
+# submission material for CODERED (slides, script); not part of the product
+submission/
+
+# local Claude Code preview configuration
+.claude/
+
+# built VS Code extension packages
+vscode/*.vsix

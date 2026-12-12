@@ -1,0 +1,15 @@
+{
+  "scopeName": "source.fortran.legacypilot",
+  "name": "FORTRAN",
+  "patterns": [
+    { "name": "comment.line.fixed.fortran", "match": "^[cC*].*$" },
+    { "name": "comment.line.bang.fortran", "match": "!.*$" },
+    { "name": "string.quoted.double.fortran", "match": "\"[^\"]*\"?" },
+    { "name": "string.quoted.single.fortran", "match": "'[^']*'?" },
+    { "name": "keyword.control.fortran", "match": "(?i)\\b(if|then|else|elseif|endif|do|enddo|while|go\\s*to|goto|continue|call|return|stop|select|case|end\\s*select|cycle|exit|where|end)\\b" },
+    { "name": "storage.type.fortran", "match": "(?i)\\b(integer|real|double\\s+precision|complex|logical|character|dimension|parameter|implicit|none|common|data|save|external|intrinsic|allocatable|intent|in|out|inout|type|kind)\\b" },
+    { "name": "entity.name.function.fortran", "match": "(?i)\\b(program|subroutine|function|module|use|contains|interface)\\b" },
+    { "name": "keyword.operator.logical.fortran", "match": "(?i)\\.(and|or|not|eq|ne|lt|le|gt|ge|eqv|neqv|true|false)\\." },
+    { "name": "constant.numeric.fortran", "match": "\\b\\d+(\\.\\d*)?([eEdD][+-]?\\d+)?\\b" }
+  ]
+}
