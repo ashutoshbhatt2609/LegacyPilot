@@ -55,7 +55,7 @@ const HELP = {
     [['-l, --lines <a-b>', 'Explain only these lines'], ['--markdown', 'Print Markdown instead of formatted text']],
     ['legacypilot explain INTCALC.cbl', 'legacypilot explain INTCALC.cbl --lines 40-58', 'legacypilot explain MTHEND "fee handling" > MTHEND.md']],
   ask: ['ask "<question>"', 'One question about the code, answered by the AI with the project\'s files, copybooks and analysis.',
-    [['-f, --file <file>', 'The file in focus'], ['-l, --lines <a-b>', 'Lines in focus'], ['--effort <level>', 'low, medium (default) or high']],
+    [['-f, --file <file>', 'The file in focus'], ['-l, --lines <a-b>', 'Lines in focus'], ['--effort <level>', 'low, medium or high (default: low on Gemini, medium on Claude)']],
     ['legacypilot ask "Where is the overdraft fee computed?"', 'legacypilot ask "Can WS-INT-AMOUNT overflow?" -f INTCALC.cbl']],
   chat: ['chat', 'Interactive session: questions with history, every slash command, and change review in the terminal.',
     [['-f, --file <file>', 'Start with a file in focus'], ['-l, --lines <a-b>', 'Start with lines in focus']], ['legacypilot chat -f INTCALC.cbl']],

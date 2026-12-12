@@ -67,7 +67,7 @@ export function csrfCheck(config) {
 /** Fixed-window rate limiter keyed by user (or IP when signed out). */
 export function createRateLimiter(config) {
   const windows = new Map();
-  const limits = { ai: config.rate.aiPerMinute, api: config.rate.apiPerMinute, auth: config.rate.authPerMinute };
+  const limits = { ai: config.rate.aiPerMinute, define: config.rate.definePerMinute || 60, api: config.rate.apiPerMinute, auth: config.rate.authPerMinute };
   setInterval(() => {
     const cutoff = Date.now() - 60_000;
     for (const [k, w] of windows) if (w.start < cutoff) windows.delete(k);

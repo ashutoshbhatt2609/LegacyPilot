@@ -72,7 +72,8 @@ export async function openFolder(dir, { effort } = {}) {
   return {
     root, ws, config, provider, db, state, assistant, allowNative,
     project: { id: 'local', name: path.basename(root) },
-    user: { id: 'local', settings: { effort: ['low', 'medium', 'high'].includes(effort) ? effort : 'medium' } },
+    // no effort given: the assistant uses the provider's default (low on Gemini, medium on Claude)
+    user: { id: 'local', settings: ['low', 'medium', 'high'].includes(effort) ? { effort } : {} },
     sources: () => ws.list().filter((f) => f.language),
   };
 }

@@ -82,7 +82,7 @@ test('ask: Gemini is chosen by the key, calls a tool, and gets its signed turn b
     assert.equal(first.headers['x-goog-api-key'], KEY);
     assert.equal(first.headers.authorization, undefined);
     assert.ok(first.body.systemInstruction.parts[0].text.length > 200);
-    assert.deepEqual(first.body.generationConfig.thinkingConfig, { thinkingLevel: 'medium', includeThoughts: true });
+    assert.deepEqual(first.body.generationConfig.thinkingConfig, { thinkingLevel: 'low', includeThoughts: true }, 'Gemini answers on low reasoning unless the user picks more');
     const names = first.body.tools[0].functionDeclarations.map((f) => f.name);
     for (const n of ['read_file', 'search_code', 'find_references', 'describe_data', 'propose_edit']) assert.ok(names.includes(n), n);
     walk(first.body.tools, (o) => assert.ok(!('additionalProperties' in o) && !('eager_input_streaming' in o), 'only Gemini schema keywords'));
@@ -152,7 +152,7 @@ test('info and the web app name Gemini and warn about free-tier data use', async
     try {
       await t.signIn();
       const ai = (await t.request('GET', '/api/session')).data.ai;
-      assert.deepEqual(ai, { connected: true, provider: 'gemini', name: 'Gemini', model: 'gemini-4-hydrogen', fallbacks: false });
+      assert.deepEqual(ai, { connected: true, provider: 'gemini', name: 'Gemini', model: 'gemini-4-hydrogen', fallbacks: false, defaultEffort: 'low', fastModel: 'gemini-3.5-flash-lite' });
       assert.ok(!JSON.stringify(ai).includes(KEY), 'the key never reaches the browser');
       const pid = (await t.request('POST', '/api/projects', { body: { source: 'sample' } })).data.id;
       const cid = (await t.request('POST', `/api/projects/${pid}/chats`, { body: {} })).data.id;
@@ -162,6 +162,49 @@ test('info and the web app name Gemini and warn about free-tier data use', async
       assert.equal(events.at(-1).data.text, 'Hello from Gemini.');
       assert.equal(events.at(-1).data.meta.model, 'gemini-4-hydrogen');
       assert.deepEqual(events.at(-1).data.meta.usage, { input: 1200, output: 120, cacheRead: 0, cacheWrite: 0 });
+    } finally {
+      await t.close();
+    }
+  });
+});
+
+test('hover definitions use the fast model, are cached, and skip comments', async () => {
+  const answer = 'The annual interest rate applied to this account after the tier bonus; six implied decimals, so 0.0275 is stored as 0027500.';
+  await withMock([{ parts: [{ text: answer }] }], async (mock, env) => {
+    const t = await startApp({ env: { ...env, LP_AI_PROVIDER: '', ANTHROPIC_API_KEY: '' } });
+    try {
+      await t.signIn();
+      const pid = (await t.request('POST', '/api/projects', { body: { source: 'sample' } })).data.id;
+      const src = (await t.request('GET', `/api/projects/${pid}/files/content?path=${FILE}`)).data.content.split('\n');
+      const line = src.findIndex((l) => /01\s+WS-EFFECTIVE-RATE/.test(l)) + 1;
+      const col = src[line - 1].indexOf('WS-EFFECTIVE-RATE') + 3;
+      const define = (l, c) => t.request('POST', `/api/projects/${pid}/ai/define`, { body: { path: FILE, line: l, col: c } });
+
+      const first = await define(line, col);
+      assert.equal(first.status, 200, JSON.stringify(first.data));
+      assert.deepEqual({ text: first.data.text, word: first.data.word, cached: first.data.cached }, { text: answer, word: 'WS-EFFECTIVE-RATE', cached: false });
+      const req = mock.requests[0];
+      assert.equal(req.url, '/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse');
+      assert.deepEqual(req.body.generationConfig.thinkingConfig, { thinkingLevel: 'low', includeThoughts: true });
+      assert.equal(req.body.tools, undefined, 'no tools, one round trip');
+      const prompt = req.body.contents[0].parts[0].text;
+      assert.match(prompt, /Define `WS-EFFECTIVE-RATE`/);
+      assert.match(prompt, /<analysis>[\s\S]*9V9\(6\)/, 'the static analysis is given as facts');
+
+      // the same name again (here from another line) is answered from the cache
+      const usedAt = src.findIndex((l, i) => i !== line - 1 && l.includes('WS-EFFECTIVE-RATE')) + 1;
+      const again = await define(usedAt, src[usedAt - 1].indexOf('WS-EFFECTIVE-RATE') + 2);
+      assert.deepEqual({ text: again.data.text, cached: again.data.cached }, { text: answer, cached: true });
+
+      // comments and language keywords send nothing
+      const comment = src.findIndex((l) => /^.{6}\*.*[A-Z]{4}/.test(l)) + 1;
+      assert.equal((await define(comment, 12)).data.text, '');
+      const division = src.findIndex((l) => /PROCEDURE DIVISION/.test(l)) + 1;
+      assert.equal((await define(division, src[division - 1].indexOf('PROCEDURE') + 2)).data.text, '');
+      assert.equal(mock.requests.length, 1, 'one model call in total');
+
+      const off = await t.request('PUT', '/api/settings', { body: { aiHover: false } });
+      assert.equal(off.data.aiHover, false);
     } finally {
       await t.close();
     }

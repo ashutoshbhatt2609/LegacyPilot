@@ -103,7 +103,7 @@ export function createApp({ config, db, provider = createProvider(config), fetch
       csrf: req.session?.csrf || null,
       authMode: config.authMode,
       version: VERSION,
-      ai: provider.status(),
+      ai: { ...provider.status(), defaultEffort: config.ai.defaultEffort, fastModel: config.ai.fastModel },
       features: { nativeExec: config.allowNativeExec, gfortran: g ? g.version : null, cobolRuntime: 'LegacyPilot COBOL runtime' },
       commands: COMMANDS,
     });
@@ -137,6 +137,7 @@ export function createApp({ config, db, provider = createProvider(config), fetch
     wordWrap: (v) => typeof v === 'boolean',
     minimap: (v) => typeof v === 'boolean',
     showReasoning: (v) => typeof v === 'boolean',
+    aiHover: (v) => typeof v === 'boolean',
   };
   api.get('/settings', (req, res) => res.json(req.user.settings || {}));
   api.put('/settings', (req, res) => {
@@ -428,6 +429,15 @@ export function createApp({ config, db, provider = createProvider(config), fetch
     db.updateProposal(p.id, { status: 'rejected' });
     db.audit(req.user.id, p.project_id, 'proposal_reject', { id: p.id, file: p.file });
     res.json({ ok: true });
+  });
+
+  // ----- definition on hover ----------------------------------------------------------------
+  api.post('/projects/:pid/ai/define', withProject, rateLimit('define'), async (req, res) => {
+    const rel = fileParam(req, req.body?.path);
+    try {
+      // not cancelled when the hover closes: the answer is cached for the next hover
+      res.json(await assistant.define({ ws: req.ws, rel, line: int(req.body?.line, 1, 1_000_000), col: int(req.body?.col, 1, 10_000) }));
+    } catch (e) { throw describeApiError(e); }
   });
 
   // ----- inline completion -------------------------------------------------------------------

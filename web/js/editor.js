@@ -484,10 +484,40 @@ function shortcut(label, keys) {
 }
 
 // ----- language providers -------------------------------------------------------------
+const defineCache = new Map(); // project|file|version|word -> Promise<{ text } | { error }>
+// AI text is shown as plain text: escape anything Markdown would turn into links or HTML
+const escapeMd = (s) => String(s).replace(/[\\`*_{}\[\]()<>#!|]/g, '\\$&');
 function registerProviders() {
   const K = monaco.languages.CompletionItemKind;
   const kindMap = { keyword: K.Keyword, field: K.Field, struct: K.Struct, enum: K.EnumMember, function: K.Function, module: K.Module, variable: K.Variable };
   for (const id of langIds) {
+    // A second hover part: a short AI definition. Monaco shows the analysis at
+    // once and adds this part when it arrives; providers registered earlier are
+    // listed lower, so this one goes first and its text appears at the bottom.
+    monaco.languages.registerHoverProvider(id, {
+      provideHover: async (model, position, token) => {
+        const path = pathOf(model);
+        const w = model.getWordAtPosition(position);
+        if (!path || !pid() || !w || !state.ai.connected || state.settings.aiHover === false || /^\d+$/.test(w.word)) return null;
+        const key = `${pid()}|${path}|${model.getAlternativeVersionId()}|${w.word.toUpperCase()}`;
+        let job = defineCache.get(key);
+        if (!job) {
+          // wait a moment so sweeping the mouse across code does not send requests
+          await new Promise((r) => setTimeout(r, 250));
+          if (token.isCancellationRequested) return null;
+          job = defineCache.get(key) || post(`/api/projects/${pid()}/ai/define`, { path, line: position.lineNumber, col: position.column }).catch((e) => ({ error: e.message }));
+          defineCache.set(key, job);
+          if (defineCache.size > 300) defineCache.delete(defineCache.keys().next().value);
+        }
+        const r = await job;
+        if (r.error) { defineCache.delete(key); return /too many|rate limit/i.test(r.error) ? { contents: [{ value: `_${aiName(state.ai)}: ${r.error}_` }] } : null; }
+        if (!r.text) return null;
+        return {
+          contents: [{ value: `**${aiName(state.ai)}** · ${escapeMd(r.text)}` }],
+          range: new monaco.Range(position.lineNumber, w.startColumn, position.lineNumber, w.endColumn),
+        };
+      },
+    });
     monaco.languages.registerHoverProvider(id, {
       provideHover: async (model, position) => {
         const path = pathOf(model);

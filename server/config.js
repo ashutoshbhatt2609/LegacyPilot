@@ -41,6 +41,10 @@ export function aiConfig(env = process.env) {
     fallbacks: !gemini && bool(env.LP_FALLBACKS, true),
     maxTokens: Number(env.LP_MAX_TOKENS || (gemini ? 32000 : 64000)),
     completionModel: env.LP_COMPLETION_MODEL || (gemini ? 'gemini-3.5-flash-lite' : model),
+    // short, latency-sensitive answers (definitions on hover)
+    fastModel: env.LP_FAST_MODEL || (gemini ? 'gemini-3.5-flash-lite' : model),
+    // reasoning level when the user has not picked one; Gemini answers much sooner on low
+    defaultEffort: ['low', 'medium', 'high'].includes(env.LP_EFFORT) ? env.LP_EFFORT : (gemini ? 'low' : 'medium'),
     geminiKey,
     geminiBaseUrl: (env.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com').replace(/\/+$/, ''),
   };
@@ -89,6 +93,7 @@ export function loadConfig() {
     gfortranPath: env.GFORTRAN_PATH || null,
     rate: {
       aiPerMinute: Number(env.RATE_AI_PER_MIN || 20),
+      definePerMinute: Number(env.RATE_DEFINE_PER_MIN || 60),
       apiPerMinute: Number(env.RATE_API_PER_MIN || 600),
       authPerMinute: Number(env.RATE_AUTH_PER_MIN || 30),
     },

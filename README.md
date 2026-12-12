@@ -160,12 +160,15 @@ Configuration comes from environment variables. `.env` in the LegacyPilot folder
 | `LP_AI` | `on` | `off` disables every AI call |
 | `LP_MODEL` | `claude-opus-5-5` / `gemini-4-hydrogen` | Model for the assistant |
 | `LP_COMPLETION_MODEL` | `LP_MODEL` / `gemini-3.5-flash-lite` | Model for inline suggestions |
+| `LP_FAST_MODEL` | `LP_MODEL` / `gemini-3.5-flash-lite` | Model for the one-line definitions shown on hover |
+| `LP_EFFORT` | `medium` / `low` on Gemini | Reasoning level when a user has not picked one in Settings; low answers fastest |
 | `LP_FALLBACKS` | `true` | Server-side fallbacks (Claude only) |
 | `LP_MAX_TOKENS` | `64000` / `32000` | Output limit per request |
 | `ALLOW_NATIVE_EXEC` | `true` locally, `false` with Google | Allow gfortran builds and runs on the server |
 | `GFORTRAN_PATH` | found on `PATH` | Full path to gfortran |
 | `LP_PLUGINS` | | Extra language plugins (paths or package names) |
 | `RATE_AI_PER_MIN`, `RATE_API_PER_MIN`, `RATE_AUTH_PER_MIN` | `20`, `600`, `30` | Per-user rate limits |
+| `RATE_DEFINE_PER_MIN` | `60` | Per-user limit for hover definitions (cached answers still count) |
 | `MAX_PROJECTS_PER_USER` | `20` | Project quota |
 
 ## Deploying

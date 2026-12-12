@@ -231,7 +231,8 @@ export function openSettings(section = 'general') {
             : ai.provider === 'gemini'
               ? ['Gemini is not connected on this server. The administrator sets ', h('code', null, 'GEMINI_API_KEY'), ', then restarts LegacyPilot. Commands that run on the built-in engines keep working.']
               : ['Claude is not connected on this server. The administrator signs in with ', h('code', null, 'ant auth login'), ' or sets ', h('code', null, 'ANTHROPIC_API_KEY'), ', then restarts LegacyPilot. Commands that run on the built-in engines keep working.'])),
-        row('Effort', `How much reasoning ${aiName(ai)} spends per answer. Edits always use at least High.`, seg('effort', [['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], 'medium')),
+        row('Effort', `How much reasoning ${aiName(ai)} spends per answer. Low answers fastest. Edits always use at least High.`, seg('effort', [['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], ai.defaultEffort || 'medium')),
+        row('Definitions on hover', `Add a one-line ${aiName(ai)} definition under the hover text for any name in the code. Answers are cached, so a second hover is instant.`, sw('aiHover', true)),
         row('Inline suggestions', 'Ghost-text code completion in the editor. On request uses Alt+\\.', seg('inlineSuggestions', [['off', 'Off'], ['manual', 'On request'], ['auto', 'As you type']], 'manual')),
         row('Show reasoning', `Show a summary of ${aiName(ai)}’s reasoning while it answers.`, sw('showReasoning', true)));
     } else if (section === 'account') {

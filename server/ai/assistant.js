@@ -2,6 +2,7 @@
 // project tools plus propose_edit; slash commands run the deterministic
 // engines (and use Claude where it adds value); inline completion and the
 // AI review of generated test suites live here too.
+import crypto from 'node:crypto';
 import { languageFor } from '../languages/index.js';
 import { safeRel } from '../workspace.js';
 import { systemPrompt } from './prompts.js';
@@ -92,6 +93,7 @@ export class Assistant {
     this.db = db;
     this.provider = provider;
     this.projects = projects;
+    this.definitions = new Map(); // cache key -> Promise<{ text, model }>
   }
 
   get online() { return this.provider.available(); }
@@ -120,7 +122,7 @@ export class Assistant {
 
   effortFor(user, floor = null) {
     const order = ['low', 'medium', 'high'];
-    const chosen = order.includes(user?.settings?.effort) ? user.settings.effort : 'medium';
+    const chosen = order.includes(user?.settings?.effort) ? user.settings.effort : (this.config.ai.defaultEffort || 'medium');
     return floor && order.indexOf(floor) > order.indexOf(chosen) ? floor : chosen;
   }
 
@@ -398,6 +400,55 @@ export class Assistant {
     return { suite: out, findings, added };
   }
 
+  /**
+   * A short, plain-language definition of the word under the cursor, for the
+   * editor hover. Uses the fast model with little reasoning and no tools, and
+   * is cached per file content and word, so hovering again is instant.
+   */
+  async define({ ws, rel, line, col }) {
+    if (!this.online) throw new AIError(`${this.ai} is not connected on this server`, { status: 503, code: 'offline' });
+    const lang = languageFor(rel);
+    if (!lang) throw new AIError('Definitions are available for source files of a supported language', { status: 400, code: 'unsupported' });
+    const text = ws.read(rel);
+    const lines = text.split('\n');
+    const src = lines[line - 1];
+    if (src === undefined) return { text: '', word: null };
+    const word = wordAt(src, col);
+    if (!word || /^\d+$/.test(word.word) || isCommentAt(lang.id, src, col)) return { text: '', word: null };
+    const name = word.word.toUpperCase();
+    // only names the project defines (data, paragraphs, programs, procedures);
+    // language keywords already have a built-in explanation
+    let defined = [];
+    try { defined = lang.definition?.(ws, rel, line, col) || []; } catch { /* treat as not defined */ }
+    if (!defined.length) return { text: '', word: name, keyword: true };
+    const key = crypto.createHash('sha1').update(`${ws.root || ''}\0${rel}\0${text}\0${name}`).digest('hex');
+    if (this.definitions.has(key)) {
+      const hit = await this.definitions.get(key);
+      return { ...hit, word: name, cached: true };
+    }
+    let facts = '';
+    try { facts = lang.hover?.(ws, rel, line, col) || ''; } catch { /* analysis is optional */ }
+    const from = Math.max(0, line - 13);
+    const window = lines.slice(from, Math.min(lines.length, line + 12)).map((l, i) => `${String(from + i + 1).padStart(5)}  ${l}`).join('\n');
+    const prompt = [
+      `File ${rel} (${lang.name}). Define \`${name}\` as used on line ${line}.`,
+      facts ? `<analysis>\n${facts.slice(0, 2500)}\n</analysis>` : '',
+      `<code>\n${window}\n</code>`,
+      'Answer in at most two short sentences (under 45 words): what it means here in business terms, then anything a maintainer must watch (rounding, truncation, units, who sets it). Plain text, no headings, no line numbers, do not repeat the PICTURE clause or the analysis.',
+    ].filter(Boolean).join('\n\n');
+    const job = this.provider.run({ system: systemPrompt('define'), messages: [{ role: 'user', content: prompt }], model: this.config.ai.fastModel, effort: 'low', maxTokens: 1024, signal: AbortSignal.timeout(20_000) })
+      .then((res) => ({ text: res.text.replace(/\s+/g, ' ').trim().slice(0, 600), model: res.model }));
+    this.definitions.set(key, job);
+    try {
+      const out = await job;
+      if (this.definitions.size > 500) this.definitions.delete(this.definitions.keys().next().value);
+      return { ...out, word: name, cached: false };
+    } catch (e) {
+      this.definitions.delete(key);
+      throw e;
+    }
+  }
+
   /** Inline completion at the cursor (ghost text). */
   async complete({ ws, rel, content, line, col, signal }) {
     if (!this.online) throw new AIError(`${this.ai} is not connected on this server`, { status: 503, code: 'offline' });
@@ -425,6 +476,22 @@ export class Assistant {
     out = out.split('\n').slice(0, 6).map((l) => l.replace(/\s+$/, '')).join('\n').replace(/\n+$/, '');
     return { text: out, model: res.model };
   }
+}
+
+/** The identifier under 1-based column col, or null. */
+function wordAt(src, col) {
+  const re = /[A-Za-z][A-Za-z0-9_-]*/g;
+  let m;
+  while ((m = re.exec(src))) if (col >= m.index + 1 && col <= m.index + m[0].length) return { word: m[0].replace(/-+$/, ''), start: m.index + 1 };
+  return null;
+}
+
+/** True when column col of this source line is inside a comment. */
+function isCommentAt(langId, src, col) {
+  if (langId === 'cobol') return /^.{6}[*/]/.test(src) || /\*>/.test(src.slice(0, col - 1));
+  if (langId === 'fortran') return /^[cC*]/.test(src) || src.slice(0, col - 1).includes('!');
+  if (langId === 'jcl') return src.startsWith('//*');
+  return false;
 }
 
 function coerceValue(desc, base, raw) {

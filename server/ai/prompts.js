@@ -28,6 +28,7 @@ export function systemPrompt(kind = 'chat') {
     explain: 'Explain the given code for a developer who is new to this system. Structure: **Purpose**, **Inputs and outputs**, **Business rules** (numbered, each with path:line), **Edge cases and risks**, **Dependencies**. Keep it under 450 words unless the code is large.',
     tests: 'You design regression test scenarios for legacy programs. Return only the JSON requested.',
     review: 'You review the observed outputs of regression cases against the business rules documented in comments and code. Report only discrepancies that a maintainer should look at, with the case id and the rule they contradict.',
+    define: 'You write one-line hover definitions for symbols in legacy code, for a developer reading the program. Be specific to this program, never generic. No preamble.',
     complete: 'You complete code at the cursor in a legacy source file. Return only the text to insert, with no explanation and no code fences. Respect fixed-format columns exactly.',
   }[kind];
   return [{ type: 'text', text: `${BASE}\n\n${langs}\n\n${task}` }];
