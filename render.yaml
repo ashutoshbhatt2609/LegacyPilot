@@ -19,9 +19,8 @@ services:
         value: "true"
       - key: RATE_AI_PER_MIN
         value: "10"
-      # Set these two in the Render dashboard when it asks:
-      # PUBLIC_URL is the service URL, e.g. https://legacypilot-xxxx.onrender.com
-      - key: PUBLIC_URL
-        sync: false
+      # The public address comes from RENDER_EXTERNAL_URL, which Render sets
+      # itself; set PUBLIC_URL only for a custom domain.
+      # Paste your Gemini key when the dashboard asks:
       - key: GEMINI_API_KEY
         sync: false

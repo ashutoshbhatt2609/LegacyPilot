@@ -46,6 +46,14 @@ export function aiConfig(env = process.env) {
   };
 }
 
+/**
+ * The address people open: PUBLIC_URL, else the URL Render gives the service
+ * (RENDER_EXTERNAL_URL), else localhost.
+ */
+export function publicUrlFrom(env, port) {
+  return (env.PUBLIC_URL || env.RENDER_EXTERNAL_URL || `http://localhost:${port}`).replace(/\/+$/, '');
+}
+
 export function loadConfig() {
   loadDotEnv();
   const env = process.env;
@@ -55,7 +63,7 @@ export function loadConfig() {
   if (!['local', 'google'].includes(authMode)) throw new Error('AUTH_MODE must be "local" or "google"');
   if (authMode === 'google' && !googleConfigured) throw new Error('AUTH_MODE=google needs GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET');
   const host = env.HOST || (authMode === 'local' ? '127.0.0.1' : '0.0.0.0');
-  const publicUrl = (env.PUBLIC_URL || `http://localhost:${port}`).replace(/\/+$/, '');
+  const publicUrl = publicUrlFrom(env, port);
   const dataDir = path.resolve(APP_ROOT, env.DATA_DIR || 'data');
   fs.mkdirSync(dataDir, { recursive: true, mode: 0o700 });
 

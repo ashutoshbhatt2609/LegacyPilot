@@ -147,7 +147,7 @@ Configuration comes from environment variables. `.env` in the LegacyPilot folder
 | Variable | Default | Purpose |
 |---|---|---|
 | `PORT`, `HOST` | `8080`, `127.0.0.1` locally | Where the server listens (`0.0.0.0` with Google sign-in) |
-| `PUBLIC_URL` | `http://localhost:PORT` | The address people open. `https://` turns on Secure cookies and HSTS |
+| `PUBLIC_URL` | `RENDER_EXTERNAL_URL` on Render, else `http://localhost:PORT` | The address people open. `https://` turns on Secure cookies and HSTS |
 | `DATA_DIR` | `data` | SQLite database, project folders and the generated session secret |
 | `TRUST_PROXY` | `false` | Set to `true` behind a reverse proxy that sets `X-Forwarded-For` |
 | `AUTH_MODE` | `local`, or `google` when Google is configured | `local` is one user with no sign-in, for a single machine |
@@ -180,7 +180,7 @@ The image is based on `node:22-bookworm-slim` and includes gfortran. It runs as 
 
 ### Public demo on Render
 
-`render.yaml` deploys a shared demo workspace with no sign-in: on render.com choose **New → Blueprint**, pick this repository, and fill in `PUBLIC_URL` (the service URL) and `GEMINI_API_KEY` when asked. Native execution is off, so COBOL runs on the built-in runtime and FORTRAN is checked statically. Anyone with the link uses the same workspace and your AI key, so share the link only with the people evaluating it, and use Google sign-in for anything else.
+`render.yaml` deploys a shared demo workspace with no sign-in: on render.com choose **New → Blueprint**, pick this repository, and paste your `GEMINI_API_KEY` when asked. The public address is taken from Render automatically. Native execution is off, so COBOL runs on the built-in runtime and FORTRAN is checked statically. Anyone with the link uses the same workspace and your AI key, so share the link only with the people evaluating it, and use Google sign-in for anything else.
 
 ### Team server with Google sign-in
 

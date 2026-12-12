@@ -67,11 +67,13 @@ export function createApp({ config, db, provider = createProvider(config), fetch
   const running = new Map(); // chatId -> AbortController
 
   app.use(securityHeaders(config));
+  // Health checks (Render, Docker, Kubernetes) call the service by an internal
+  // address, so this one route answers before the Host check. It reveals nothing.
+  app.get('/healthz', (_req, res) => res.json({ ok: true, version: VERSION }));
   app.use(hostCheck(config));
 
   // ----- static assets -------------------------------------------------------
   const immutable = { maxAge: '7d', immutable: true, index: false, fallthrough: false };
-  app.get('/healthz', (_req, res) => res.json({ ok: true, version: VERSION }));
   app.use('/vendor/monaco', express.static(path.join(NM, 'monaco-editor', 'min'), immutable));
   const worker = workerFile();
   app.get('/vendor/monaco-worker.js', (_req, res) => (worker ? res.sendFile(path.join(NM, 'monaco-editor', 'min', 'vs', 'assets', worker), { maxAge: '7d' }) : res.status(404).end()));

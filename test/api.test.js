@@ -66,6 +66,30 @@ test('foreign Host headers are rejected in local mode', async () => {
   assert.equal(status, 421);
 });
 
+test('health checks answer on any Host; nothing else does', async () => {
+  const get = (path) => new Promise((resolve, reject) => {
+    const req = http.request({ host: '127.0.0.1', port: t.port, path, headers: { host: '10.204.7.3:8080' } }, (res) => {
+      let body = '';
+      res.setEncoding('utf8').on('data', (d) => { body += d; }).on('end', () => resolve({ status: res.statusCode, body }));
+    });
+    req.on('error', reject);
+    req.end();
+  });
+  const health = await get('/healthz');
+  assert.equal(health.status, 200);
+  assert.equal(JSON.parse(health.body).ok, true);
+  assert.equal((await get('/')).status, 421);
+  assert.equal((await get('/api/session')).status, 421);
+});
+
+test('the public address comes from PUBLIC_URL, then Render, then localhost', async () => {
+  const { publicUrlFrom } = await import('../server/config.js');
+  assert.equal(publicUrlFrom({ PUBLIC_URL: 'https://lp.example.com/' }, 8080), 'https://lp.example.com');
+  assert.equal(publicUrlFrom({ PUBLIC_URL: '', RENDER_EXTERNAL_URL: 'https://legacypilot-ab12.onrender.com' }, 8080), 'https://legacypilot-ab12.onrender.com');
+  assert.equal(publicUrlFrom({ PUBLIC_URL: 'https://mine.example', RENDER_EXTERNAL_URL: 'https://x.onrender.com' }, 8080), 'https://mine.example');
+  assert.equal(publicUrlFrom({}, 9000), 'http://localhost:9000');
+});
+
 test('paths cannot escape the project', async () => {
   for (const p of ['../secret.txt', '/etc/passwd', 'cobol/../../x.cbl', '.env']) {
     const r = await t.request('GET', `/api/projects/${pid}/files/content?path=${encodeURIComponent(p)}`);
