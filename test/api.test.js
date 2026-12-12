@@ -107,6 +107,23 @@ test('hover and references work across copybooks', async () => {
   assert.ok(new Set(refs.data.map((r) => r.file)).size >= 3);
 });
 
+test('hover explains structure words, clauses and the program name', async () => {
+  const src = (await t.request('GET', `/api/projects/${pid}/files/content?path=cobol/src/INTCALC.cbl`)).data.content.split('\n');
+  const at = (re, word = re.source) => {
+    const line = src.findIndex((l) => re.test(l));
+    assert.ok(line >= 0, re);
+    return { line: line + 1, col: src[line].search(new RegExp(word)) + 2 };
+  };
+  const hover = async ({ line, col }) => (await t.request('GET', `/api/projects/${pid}/analysis/hover?path=cobol/src/INTCALC.cbl&line=${line}&col=${col}`)).data.markdown || '';
+  assert.match(await hover(at(/IDENTIFICATION DIVISION/, 'DIVISION')), /^IDENTIFICATION DIVISION:/);
+  assert.match(await hover(at(/PROCEDURE DIVISION/, 'PROCEDURE')), /^PROCEDURE DIVISION:/);
+  assert.match(await hover(at(/WORKING-STORAGE SECTION/, 'SECTION')), /^WORKING-STORAGE SECTION:/);
+  assert.match(await hover(at(/PROGRAM-ID\. INTCALC/, 'INTCALC')), /PROGRAM INTCALC[\s\S]*Called by MTHEND/);
+  assert.match(await hover(at(/WS-EFFECTIVE-RATE\s+PIC/, '9V9')), /^PICTURE \(PIC\)[\s\S]*WS-EFFECTIVE-RATE[\s\S]*9V9\(6\)/);
+  assert.match(await hover(at(/WS-TIER-1-LIMIT\s+PIC/, 'VALUE')), /^VALUE:[\s\S]*WS-TIER-1-LIMIT/);
+  assert.match(await hover(at(/01\s+WS-EFFECTIVE-RATE/, '01')), /^Level 01:[\s\S]*WS-EFFECTIVE-RATE/);
+});
+
 test('chat commands work without AI', async () => {
   const c = await t.request('POST', `/api/projects/${pid}/chats`, { body: {} });
   assert.equal(c.status, 201);

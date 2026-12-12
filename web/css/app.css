@@ -505,3 +505,22 @@ tr.click:focus-visible td:first-child { box-shadow: inset 2px 0 0 var(--accent);
   .start-grid { grid-template-columns: 1fr; }
   .statusbar .wide { display: none; }
 }
+
+/* Monaco's context menu lives in a shadow root attached to <body>, outside
+   .monaco-editor where Monaco defines its colour variables, so it rendered
+   with no background. Custom properties cross the shadow boundary, so give
+   the host the menu colours from the app theme. */
+.shadow-root-host, .monaco-editor {
+  --vscode-menu-background: var(--bg);
+  --vscode-menu-foreground: var(--text);
+  --vscode-menu-border: var(--border-strong);
+  --vscode-menu-selectionBackground: var(--accent-soft);
+  --vscode-menu-selectionForeground: var(--text);
+  --vscode-menu-selectionBorder: transparent;
+  --vscode-menu-separatorBackground: var(--border);
+  --vscode-widget-shadow: rgba(0, 0, 0, 0.18);
+  --vscode-shadow-lg: var(--shadow-pop);
+  --vscode-disabledForeground: var(--text-3);
+  --vscode-descriptionForeground: var(--text-3);
+  --vscode-scrollbarSlider-background: rgba(128, 128, 128, 0.3);
+}

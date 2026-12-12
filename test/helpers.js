@@ -59,6 +59,10 @@ export async function startApp({ provider, fetchImpl, env = {} } = {}) {
   const db = openDb(config.dataDir);
   const { app } = createApp({ config, db, ...(provider ? { provider } : {}), ...(fetchImpl ? { fetchImpl } : {}) });
   const server = await new Promise((resolve, reject) => { const s = app.listen(port, '127.0.0.1', () => resolve(s)); s.once('error', reject); });
+  // Longer than fetch's own keep-alive, so a pooled connection is never reused
+  // just as the server closes it (a "fetch failed" race on a busy machine).
+  server.keepAliveTimeout = 65_000;
+  server.headersTimeout = 66_000;
   const base = `http://localhost:${port}`;
   let cookie = '';
   let csrf = '';

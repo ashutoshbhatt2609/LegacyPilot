@@ -38,6 +38,118 @@ const VERB_DOCS = {
   CONTINUE: 'No operation; a placeholder where a statement is required.',
 };
 
+// Plain-language definitions for COBOL structure words and clauses, shown on
+// hover when the word is not a data item, paragraph, copybook or program.
+const KEYWORD_DOCS = {
+  IDENTIFICATION: 'IDENTIFICATION DIVISION: the first part of every program. PROGRAM-ID gives its name; AUTHOR, DATE-WRITTEN and similar lines are documentation only.',
+  ENVIRONMENT: 'ENVIRONMENT DIVISION: describes the files the program uses. In FILE-CONTROL each SELECT links a file name to a dataset or path (ASSIGN).',
+  DATA: 'DATA DIVISION: declares every piece of data. FILE SECTION holds file records, WORKING-STORAGE the program\'s own variables, LINKAGE the data passed in by a caller.',
+  PROCEDURE: 'PROCEDURE DIVISION: the code that runs, organised in paragraphs (and optional sections). USING lists the parameters received from the caller, in order.',
+  'WORKING-STORAGE': 'WORKING-STORAGE SECTION: the program\'s own variables. They are set to their VALUE clauses when the program first starts and keep their values between CALLs.',
+  'LOCAL-STORAGE': 'LOCAL-STORAGE SECTION: variables that are re-initialised on every CALL.',
+  LINKAGE: 'LINKAGE SECTION: describes data that belongs to the caller and arrives through CALL ... USING. No storage is allocated here; the items map onto the caller\'s data.',
+  FILE: 'FILE SECTION: one FD entry per file, followed by the layout of its records.',
+  'FILE-CONTROL': 'FILE-CONTROL: one SELECT per file, naming it and saying where it lives (ASSIGN), how it is organised and how it is read.',
+  'INPUT-OUTPUT': 'INPUT-OUTPUT SECTION: holds FILE-CONTROL, which declares the program\'s files.',
+  CONFIGURATION: 'CONFIGURATION SECTION: describes the source and target computers. Usually documentation only.',
+  'PROGRAM-ID': 'PROGRAM-ID: the program\'s name. Other programs run it with CALL \'NAME\' and JCL runs it with EXEC PGM=NAME.',
+  AUTHOR: 'AUTHOR: documentation only; the compiler ignores it.',
+  INSTALLATION: 'INSTALLATION: documentation only.',
+  'DATE-WRITTEN': 'DATE-WRITTEN: documentation only.',
+  'DATE-COMPILED': 'DATE-COMPILED: filled in by some compilers with the compile date.',
+  SECURITY: 'SECURITY: documentation only.',
+  REMARKS: 'REMARKS: documentation only.',
+  PIC: 'PICTURE (PIC): the item\'s type and size. 9 = digit, X = any character, A = letter, S = sign, V = implied decimal point (not stored), (n) = repeat n times. Z, comma, period, $, + and - edit numbers for display.',
+  PICTURE: 'PICTURE (PIC): the item\'s type and size. 9 = digit, X = any character, A = letter, S = sign, V = implied decimal point (not stored), (n) = repeat n times. Z, comma, period, $, + and - edit numbers for display.',
+  VALUE: 'VALUE: the item\'s starting value. On a level-88 condition it lists the values that make the condition true.',
+  VALUES: 'VALUES: the values that make a level-88 condition true.',
+  OCCURS: 'OCCURS: repeats the item to form a table. DEPENDING ON makes the number of entries variable; INDEXED BY names an index used by SEARCH and SET.',
+  REDEFINES: 'REDEFINES: a second layout over the same bytes as an earlier item. No new storage is allocated.',
+  RENAMES: 'RENAMES (level 66): another name for a range of fields in a record.',
+  USAGE: 'USAGE: how a number is stored. DISPLAY (default) = one character per digit, COMP/BINARY = binary, COMP-3/PACKED-DECIMAL = two digits per byte.',
+  COMP: 'COMP (COMPUTATIONAL): stored as a binary number. 1-4 digits take 2 bytes, 5-9 take 4, 10-18 take 8.',
+  COMPUTATIONAL: 'COMPUTATIONAL: stored as a binary number.',
+  BINARY: 'BINARY: stored as a binary number, like COMP.',
+  'COMP-3': 'COMP-3 (packed decimal): two digits per byte, with the sign in the last half-byte. n digits take n/2 + 1 bytes.',
+  'COMPUTATIONAL-3': 'COMPUTATIONAL-3 (packed decimal): two digits per byte plus a sign half-byte.',
+  'PACKED-DECIMAL': 'PACKED-DECIMAL: two digits per byte plus a sign half-byte, like COMP-3.',
+  SIGN: 'SIGN: where the sign of a numeric DISPLAY item is kept (LEADING or TRAILING, optionally SEPARATE).',
+  JUSTIFIED: 'JUSTIFIED RIGHT: alphanumeric values are aligned to the right instead of the left.',
+  BLANK: 'BLANK WHEN ZERO: the item displays as spaces when its value is zero.',
+  FILLER: 'FILLER: an unnamed area. It takes up space in the record but cannot be referenced.',
+  FD: 'FD (file description): starts the description of a file in the FILE SECTION; the record layouts follow.',
+  SELECT: 'SELECT: declares a file and links it to a dataset or path with ASSIGN.',
+  ASSIGN: 'ASSIGN: the external name of a file (a DD name in JCL, or a path).',
+  ORGANIZATION: 'ORGANIZATION: how a file is laid out: SEQUENTIAL, LINE SEQUENTIAL, INDEXED or RELATIVE.',
+  SECTION: 'SECTION: a named group of paragraphs (in the PROCEDURE DIVISION) or a part of a division.',
+  'END-IF': 'END-IF: closes the nearest open IF.',
+  'END-EVALUATE': 'END-EVALUATE: closes the nearest open EVALUATE.',
+  'END-PERFORM': 'END-PERFORM: closes an inline PERFORM loop.',
+  'END-CALL': 'END-CALL: closes a CALL statement that has ON EXCEPTION clauses.',
+  'END-COMPUTE': 'END-COMPUTE: closes a COMPUTE that has ON SIZE ERROR clauses.',
+  'END-READ': 'END-READ: closes a READ that has AT END or INVALID KEY clauses.',
+  'END-STRING': 'END-STRING: closes a STRING statement.',
+  'END-SEARCH': 'END-SEARCH: closes a SEARCH statement.',
+  WHEN: 'WHEN: one branch of an EVALUATE. The first WHEN that matches runs; the rest are skipped.',
+  OTHER: 'WHEN OTHER: the EVALUATE branch that runs when no other WHEN matches.',
+  ELSE: 'ELSE: the branch of an IF that runs when the condition is false.',
+  THEN: 'THEN: optional word after an IF condition.',
+  UNTIL: 'UNTIL: the loop stops when this condition becomes true. It is tested before each pass unless WITH TEST AFTER is given.',
+  VARYING: 'VARYING: a counting loop: FROM the start value, BY the step, UNTIL the condition is true.',
+  TIMES: 'TIMES: repeats a PERFORM a fixed number of times.',
+  THRU: 'THRU: a range of paragraphs, from the first to the last inclusive.',
+  THROUGH: 'THROUGH: a range of paragraphs, from the first to the last inclusive.',
+  ROUNDED: 'ROUNDED: rounds the result to the receiving item\'s decimals (half away from zero). Without it, extra decimals are cut off.',
+  GIVING: 'GIVING: stores the result in the named item and leaves the operands unchanged.',
+  USING: 'USING: the parameters passed to (CALL) or received by (PROCEDURE DIVISION) a program, matched by position.',
+  RETURNING: 'RETURNING: the item that receives a program\'s or function\'s return value.',
+  REMAINDER: 'REMAINDER: keeps what is left over from a DIVIDE.',
+  ZERO: 'ZERO: the figurative constant 0 (for alphanumeric items, the character "0").',
+  ZEROS: 'ZEROS: the figurative constant 0.',
+  ZEROES: 'ZEROES: the figurative constant 0.',
+  SPACE: 'SPACE: the figurative constant for blanks.',
+  SPACES: 'SPACES: the figurative constant for blanks.',
+  'HIGH-VALUES': 'HIGH-VALUES: the highest character value (X\'FF\'), often used as an end-of-data marker.',
+  'LOW-VALUES': 'LOW-VALUES: the lowest character value (X\'00\').',
+  TRUE: 'TRUE: in SET cond-name TO TRUE, moves the condition\'s first value into its parent item.',
+  NOT: 'NOT: reverses a condition.',
+  AND: 'AND: both conditions must be true.',
+  OR: 'OR: at least one condition must be true.',
+  EXIT: 'EXIT: does nothing; marks the end of a paragraph. EXIT PROGRAM returns to the caller.',
+  CONTINUE: 'CONTINUE: does nothing; a placeholder where a statement is required.',
+  STOP: 'STOP RUN: ends the whole run unit, including any calling programs.',
+  OPEN: 'OPEN: makes a file available for INPUT, OUTPUT, I-O or EXTEND.',
+  CLOSE: 'CLOSE: releases a file.',
+  READ: 'READ: gets the next (or the keyed) record. AT END runs when there are no more records.',
+  WRITE: 'WRITE: adds a record to a file.',
+  REWRITE: 'REWRITE: replaces the record that was last read.',
+  DELETE: 'DELETE: removes a record from an indexed or relative file.',
+  SEARCH: 'SEARCH: looks through a table (OCCURS) for the first entry that matches a WHEN.',
+  CANCEL: 'CANCEL: resets a called program so its WORKING-STORAGE starts fresh on the next CALL.',
+  EXEC: 'EXEC ... END-EXEC: embedded SQL or CICS commands, translated before compilation.',
+};
+
+const LEVEL_DOCS = {
+  '01': 'Level 01: a record, the top of a group of fields.',
+  '77': 'Level 77: a standalone item that is not part of a record.',
+  '88': 'Level 88: a condition name. It is true when its parent item holds one of the listed values.',
+  '66': 'Level 66: RENAMES, another name for a range of fields.',
+};
+const ITEM_CLAUSES = new Set(['PIC', 'PICTURE', 'VALUE', 'VALUES', 'USAGE', 'COMP', 'COMPUTATIONAL', 'BINARY', 'COMP-3', 'COMPUTATIONAL-3', 'PACKED-DECIMAL', 'OCCURS', 'REDEFINES', 'SIGN', 'JUSTIFIED', 'BLANK']);
+
+/** The COBOL word under (line, col) in the raw source, with the word before it on that line. */
+function rawWordAt(text, line, col) {
+  const src = String(text || '').split(/\r?\n/)[line - 1] || '';
+  const re = /[A-Za-z0-9][A-Za-z0-9-]*/g;
+  let m;
+  let prev = null;
+  while ((m = re.exec(src))) {
+    if (col >= m.index + 1 && col <= m.index + m[0].length) return { word: m[0].toUpperCase().replace(/-+$/, ''), prev };
+    prev = m[0].toUpperCase();
+  }
+  return null;
+}
+
 function tokenAt(parsed, rel, line, col) {
   for (const tk of parsed.tokens) if (tk.file === rel && tk.line === line && col >= tk.col && col < tk.col + (tk.len || 1)) return tk;
   return null;
@@ -91,6 +203,42 @@ export default {
   },
 
   hover(ws, rel, line, col) {
+    return this.symbolHover(ws, rel, line, col) || this.wordHover(ws, rel, line, col);
+  },
+
+  /** Definitions for words that are not symbols: structure words, clauses, level numbers, the program's own name. */
+  wordHover(ws, rel, line, col) {
+    const m = ws.model(rel);
+    const at = rawWordAt(m.text, line, col);
+    if (!at) return null;
+    let { word } = at;
+    const { prev } = at;
+    // Anywhere inside "PIC 9V9(6)" counts as the PIC clause.
+    const src = String(m.text || '').split(/\r?\n/)[line - 1] || '';
+    const pic = /\bPIC(?:TURE)?\s+(?:IS\s+)?(\S+?)(?=\.?(?:\s|$))/i.exec(src);
+    if (pic && col > pic.index && col <= pic.index + pic[0].length) word = 'PIC';
+    const prog = m.prog || m.parsed.fragment;
+    if (m.prog && word === m.prog.programId) return this.programHover(ws, word);
+    const itemHere = () => {
+      if (!prog?.byName) return null;
+      for (const items of prog.byName.values()) for (const it of items) if (it.file === rel && it.line === line) return it;
+      return null;
+    };
+    if (ITEM_CLAUSES.has(word) || LEVEL_DOCS[word.padStart(2, '0')] || /^\d{1,2}$/.test(word)) {
+      const it = itemHere();
+      const doc = KEYWORD_DOCS[word] || LEVEL_DOCS[word.padStart(2, '0')] || (/^\d{1,2}$/.test(word) ? `Level ${word.padStart(2, '0')}: a field inside the group above it.` : '');
+      if (it) return `${doc}\n\n---\n\n${itemHover(it)}`;
+      if (doc) return doc;
+    }
+    if (word === 'DIVISION' && prev && KEYWORD_DOCS[prev]) return KEYWORD_DOCS[prev];
+    if (word === 'SECTION' && prev && KEYWORD_DOCS[prev]) return KEYWORD_DOCS[prev];
+    if (word === 'SECTION' && prev && m.prog?.sections.find((s) => s.name === prev)) return `**${prev}** · section\n\n${KEYWORD_DOCS.SECTION}`;
+    if (VERB_DOCS[word]) return `**${word}** · COBOL verb\n\n${VERB_DOCS[word]}`;
+    if (KEYWORD_DOCS[word]) return KEYWORD_DOCS[word];
+    return null;
+  },
+
+  symbolHover(ws, rel, line, col) {
     const m = ws.model(rel);
     const relPath = (f) => f;
     const cp = copyAt(m.parsed, rel, line, col);

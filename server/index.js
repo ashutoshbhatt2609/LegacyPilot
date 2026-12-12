@@ -30,6 +30,9 @@ const server = app.listen(config.port, config.host, () => {
     console.warn(`  warning : local mode has no sign-in and is bound to ${config.host}. Keep the port private to this machine (for example a 127.0.0.1 port mapping) or configure Google sign-in.`);
   }
 });
+// Keep idle connections open longer than a load balancer's idle timeout
+// (Render, AWS ALB: 60 s), so the proxy never reuses a socket we just closed.
+server.keepAliveTimeout = 65_000;
 server.headersTimeout = 30_000;
 
 const purge = setInterval(() => db.purgeSessions(), 3600_000);
