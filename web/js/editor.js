@@ -322,7 +322,7 @@ export function createEditor() {
 
   function createMonaco() {
     editor = monaco.editor.create(host, {
-      model: null, theme: themeName(), automaticLayout: true, fontFamily: "'JetBrains Mono', Consolas, monospace", fontSize: state.settings.editorFontSize || 13, lineHeight: 20,
+      model: null, theme: themeName(), automaticLayout: true, gotoLocation: { alternativeDefinitionCommand: '' }, fontFamily: "'JetBrains Mono', Consolas, monospace", fontSize: state.settings.editorFontSize || 13, lineHeight: 20,
       minimap: { enabled: !!state.settings.minimap }, wordWrap: state.settings.wordWrap ? 'on' : 'off', scrollBeyondLastLine: false, renderWhitespace: 'selection', smoothScrolling: true,
       padding: { top: 8, bottom: 8 }, fixedOverflowWidgets: true, inlineSuggest: { enabled: true, mode: 'subword' }, quickSuggestions: { other: true, comments: false, strings: false },
       'semanticHighlighting.enabled': false, renderLineHighlight: 'line', guides: { indentation: false }, stickyScroll: { enabled: false }, insertSpaces: true, detectIndentation: false, tabSize: 4,
@@ -353,6 +353,13 @@ export function createEditor() {
         if (!path) return false;
         const line = selectionOrPosition?.startLineNumber || selectionOrPosition?.lineNumber || null;
         const col = selectionOrPosition?.startColumn || selectionOrPosition?.column || null;
+        const kw = keywordJump;
+        keywordJump = null;
+        if (kw && kw.uri === resource.toString() && kw.line === line && kw.col === col && editor?.getModel()?.uri.toString() === kw.uri) {
+          editor.setPosition({ lineNumber: line, column: col });
+          editor.trigger('lp', 'editor.action.showHover', { focus: false });
+          return true;
+        }
         openFile(path, { line, col });
         return true;
       },
@@ -484,6 +491,7 @@ function shortcut(label, keys) {
 }
 
 // ----- language providers -------------------------------------------------------------
+let keywordJump = null; // a keyword's Go to Definition: { uri, line, col }
 const defineCache = new Map(); // project|file|version|word -> Promise<{ text } | { error }>
 // AI text is shown as plain text: escape anything Markdown would turn into links or HTML
 const escapeMd = (s) => String(s).replace(/[\\`*_{}\[\]()<>#!|]/g, '\\$&');
@@ -537,7 +545,17 @@ function registerProviders() {
         const locs = await get(`/api/projects/${pid()}/analysis/definition?${q({ path, line: position.lineNumber, col: position.column })}`).catch(() => []);
         const out = [];
         for (const l of locs) { try { await ensureModel(l.file); out.push({ uri: uriFor(l.file), range: new monaco.Range(l.line, l.col || 1, l.line, l.col || 1) }); } catch { /* skip */ } }
-        return out;
+        if (out.length) return out;
+        // Keywords (DIVISION, PIC, MOVE...) are defined by the language, not the
+        // code: "go" to the word itself and open its explanation there.
+        const w = model.getWordAtPosition(position);
+        if (!w) return [];
+        const h = await get(`/api/projects/${pid()}/analysis/hover?${q({ path, line: position.lineNumber, col: position.column })}`).catch(() => ({}));
+        if (!h.markdown) return [];
+        // the editor opener shows the explanation if the jump actually happens
+        // (this provider also runs while Ctrl is held over a word)
+        keywordJump = { uri: model.uri.toString(), line: position.lineNumber, col: w.startColumn };
+        return [{ uri: model.uri, range: new monaco.Range(position.lineNumber, w.startColumn, position.lineNumber, w.endColumn) }];
       },
     });
     monaco.languages.registerReferenceProvider(id, {
