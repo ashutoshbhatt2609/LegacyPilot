@@ -216,3 +216,17 @@ test('web API: chat with tool steps, review, accept, staleness and inline comple
     await mock.close();
   }
 });
+
+test('edit clean-up keeps the file ending exactly as it was', async () => {
+  const { languageById } = await import('../server/languages/index.js');
+  const cobol = languageById('cobol');
+  const fortran = languageById('fortran');
+  const cbl = '       IDENTIFICATION DIVISION.\n       PROGRAM-ID. X.\n';
+  assert.equal(cobol.normalizeEdit(cbl, 'x.cbl', cbl).text, cbl);
+  assert.equal(cobol.normalizeEdit(cbl.trimEnd(), 'x.cbl', cbl).text, cbl.trimEnd());
+  assert.equal(cobol.normalizeEdit(cbl.replace(/\n/g, '\r\n'), 'x.cbl', cbl).text, cbl, 'CRLF becomes LF, one final newline');
+  const f = '      PROGRAM X\n      END\n';
+  assert.equal(fortran.normalizeEdit(f, 'x.f').text, f);
+  assert.equal(fortran.normalizeEdit('program x\nend program x\n', 'x.f90').text, 'program x\nend program x\n');
+});
+

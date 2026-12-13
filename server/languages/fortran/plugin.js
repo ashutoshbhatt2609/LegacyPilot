@@ -302,6 +302,7 @@ export default {
         return x;
       });
     }
-    return { text: lines.join('\n') + (text.endsWith('\n') ? '\n' : ''), notes };
+    // split() keeps an empty last element for a final newline, so join() restores it
+    return { text: lines.join('\n'), notes };
   },
 };

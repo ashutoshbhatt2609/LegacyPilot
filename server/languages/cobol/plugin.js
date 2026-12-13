@@ -538,7 +538,8 @@ export default {
       if (x.length > 72 && x[6] !== '*' && x.slice(72).trim()) notes.push(`Line ${i + 1}: extends past column 72`);
       return x;
     });
-    return { text: lines.join('\n') + (text.endsWith('\n') ? '\n' : ''), notes };
+    // split() keeps an empty last element for a final newline, so join() restores it
+    return { text: lines.join('\n'), notes };
   },
 };
 

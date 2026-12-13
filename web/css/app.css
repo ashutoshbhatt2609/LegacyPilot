@@ -157,6 +157,9 @@ tr.click:focus-visible td:first-child { box-shadow: inset 2px 0 0 var(--accent);
 /* ----- center: editor -------------------------------------------------------------- */
 .center { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 40px minmax(0, 1fr) var(--panel-h); min-width: 0; min-height: 0; position: relative; }
 .center.panel-hidden { grid-template-rows: 40px minmax(0, 1fr) 0; }
+/* a hidden panel takes no space: its tab strip would otherwise spill over the
+   status bar and make the page scroll (status bar button or Ctrl+J reopens it) */
+.center.panel-hidden > .panel { display: none; }
 .tabbar { display: flex; align-items: stretch; border-bottom: 1px solid var(--border); background: var(--bg-subtle); min-width: 0; }
 .tabs { display: flex; min-width: 0; overflow-x: auto; flex: 1; scrollbar-width: none; }
 .tabs::-webkit-scrollbar { display: none; }
