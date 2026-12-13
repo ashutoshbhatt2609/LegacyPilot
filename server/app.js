@@ -12,7 +12,7 @@ import { setToolchainPolicy } from './languages/toolchain.js';
 import { gfortran } from './languages/fortran/testgen.js';
 import { describeApiError } from './ai/provider.js';
 import { createProvider } from './ai/providers.js';
-import { Assistant, COMMANDS } from './ai/assistant.js';
+import { Assistant, COMMANDS, isCommentAt } from './ai/assistant.js';
 import { validateCandidate } from './ai/edits.js';
 import { saveSuite, loadSuite, listSuites, deleteSuite, suiteSummary } from './suites.js';
 import { ICONS } from './icons.js';
@@ -215,7 +215,12 @@ export function createApp({ config, db, provider = createProvider(config), fetch
   const pos = (req) => ({ rel: fileParam(req), line: int(req.query.line, 1, 1_000_000), col: int(req.query.col, 1, 10_000) });
   api.get('/projects/:pid/analysis/hover', withProject, (req, res) => { const p = pos(req); res.json({ markdown: langOf(p.rel).hover(req.ws, p.rel, p.line, p.col) }); });
   api.get('/projects/:pid/analysis/definition', withProject, (req, res) => { const p = pos(req); res.json(langOf(p.rel).definition(req.ws, p.rel, p.line, p.col)); });
-  api.get('/projects/:pid/analysis/references', withProject, (req, res) => { const p = pos(req); res.json(langOf(p.rel).references(req.ws, p.rel, p.line, p.col)); });
+  api.get('/projects/:pid/analysis/references', withProject, (req, res) => {
+    const p = pos(req);
+    const lang = langOf(p.rel);
+    const refs = lang.references(req.ws, p.rel, p.line, p.col);
+    res.json(refs.length ? refs : wordReferences(req.ws, lang, p.rel, p.line, p.col));
+  });
   api.get('/projects/:pid/analysis/completions', withProject, (req, res) => {
     const p = pos(req);
     res.json(langOf(p.rel).completions(req.ws, p.rel, p.line, p.col, typeof req.query.prefix === 'string' ? req.query.prefix.slice(0, 300) : ''));
@@ -454,3 +459,33 @@ export function createApp({ config, db, provider = createProvider(config), fetch
   app.use(errorHandler());
   return { app, projects, assistant };
 }
+
+/**
+ * Every whole-word use of the word under the cursor in files of the same
+ * language, outside comments. The fallback for words the analysis does not
+ * track as symbols, such as keywords (DIVISION, MOVE, PIC) and literals.
+ */
+export function wordReferences(ws, lang, rel, line, col, limit = 1000) {
+  const src = ws.read(rel).split('\n')[line - 1] || '';
+  const wordRe = /[A-Za-z0-9][A-Za-z0-9_-]*/g;
+  let m;
+  let word = null;
+  while ((m = wordRe.exec(src))) if (col >= m.index + 1 && col <= m.index + m[0].length) { word = m[0].replace(/-+$/, ''); break; }
+  if (!word || isCommentAt(lang.id, src, col)) return [];
+  const esc = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const re = new RegExp(`(?<![A-Za-z0-9_-])${esc}(?![A-Za-z0-9_]|-[A-Za-z0-9])`, 'gi');
+  const files = [rel, ...ws.filesOf(lang.id).filter((f) => f !== rel).sort()];
+  const out = [];
+  for (const f of files) {
+    const lines = ws.read(f).split('\n');
+    for (let i = 0; i < lines.length; i++) {
+      for (const hit of lines[i].matchAll(re)) {
+        if (isCommentAt(lang.id, lines[i], hit.index + 1)) continue;
+        out.push({ file: f, line: i + 1, col: hit.index + 1, endCol: hit.index + 1 + word.length });
+        if (out.length >= limit) return out;
+      }
+    }
+  }
+  return out;
+}
+

@@ -107,6 +107,23 @@ test('hover and references work across copybooks', async () => {
   assert.ok(new Set(refs.data.map((r) => r.file)).size >= 3);
 });
 
+test('references for a keyword list every use of the word, outside comments', async () => {
+  const src = (await t.request('GET', `/api/projects/${pid}/files/content?path=cobol/src/INTCALC.cbl`)).data.content.split('\n');
+  const line = src.findIndex((l) => /IDENTIFICATION DIVISION/.test(l)) + 1;
+  const col = src[line - 1].indexOf('DIVISION') + 2;
+  const refs = (await t.request('GET', `/api/projects/${pid}/analysis/references?path=cobol/src/INTCALC.cbl&line=${line}&col=${col}`)).data;
+  const files = new Set(refs.map((r) => r.file));
+  assert.ok(files.size >= 4, 'every COBOL program has divisions');
+  assert.ok(![...files].some((f) => !/\.(cbl|cpy)$/.test(f)), 'only files of the same language');
+  assert.deepEqual(refs[0], { file: 'cobol/src/INTCALC.cbl', line, col: col - 1, endCol: col - 1 + 'DIVISION'.length }, 'the current file comes first');
+  assert.equal(refs.filter((r) => r.file === 'cobol/src/INTCALC.cbl').length, src.filter((l) => !/^.{6}\*/.test(l) && /\bDIVISION\b/.test(l)).length);
+  // a data item still uses the analysis, which knows its uses across copybooks
+  const item = src.findIndex((l) => /MOVE ZERO TO INT-AMOUNT/.test(l)) + 1;
+  const itemRefs = (await t.request('GET', `/api/projects/${pid}/analysis/references?path=cobol/src/INTCALC.cbl&line=${item}&col=${src[item - 1].indexOf('INT-AMOUNT') + 2}`)).data;
+  assert.ok(itemRefs.some((r) => r.file === 'cobol/copybooks/INTREC.cpy'));
+  assert.ok(!itemRefs.some((r) => /INT-AMOUNT-/.test(src[r.line - 1]?.slice(r.col - 1) || '')), 'no partial matches of longer names');
+});
+
 test('hover explains structure words, clauses and the program name', async () => {
   const src = (await t.request('GET', `/api/projects/${pid}/files/content?path=cobol/src/INTCALC.cbl`)).data.content.split('\n');
   const at = (re, word = re.source) => {

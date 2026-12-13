@@ -487,7 +487,7 @@ function wordAt(src, col) {
 }
 
 /** True when column col of this source line is inside a comment. */
-function isCommentAt(langId, src, col) {
+export function isCommentAt(langId, src, col) {
   if (langId === 'cobol') return /^.{6}[*/]/.test(src) || /\*>/.test(src.slice(0, col - 1));
   if (langId === 'fortran') return /^[cC*]/.test(src) || src.slice(0, col - 1).includes('!');
   if (langId === 'jcl') return src.startsWith('//*');
